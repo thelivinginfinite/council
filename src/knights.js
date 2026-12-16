@@ -480,14 +480,14 @@ function regalia(pelvis, material, squire) {
   // tassets. The surcoat remains in place throughout station interactions.
   const panels = new Sculpt()
   panels.rings(ivory,[
-    [-.123,.281,.163,0,0,.56],[-.087,.32,.207,0,0,.74],
-    [-.03,.327,.219],[.041,.305,.214],[.074,.282,.181],
+      [-.182,.281,.21,0,0,.56],[-.115,.32,.265,0,0,.74],
+      [-.03,.327,.26],[.041,.305,.236],[.074,.282,.20],
   ],48,([x,y,z],a) => {
     const seam = .985 + .02 * cos(16*a)
     return [x*seam,y-.037*abs(cos(a)),z*seam]
   })
   panels.band(ivory,.056,.298,.215,.039)
-  panels.band(ivory,-.085,.327,.214,.026)
+    panels.band(ivory,-.142,.311,.247,.022)
   const cloth = panels.mount(pelvis,finish())
   // Keep both marks in garment space so they follow the cloth through every pose.
   const stains = new THREE.Vector2()
@@ -503,10 +503,10 @@ function regalia(pelvis, material, squire) {
           #include <alphatest_fragment>
           float edge = .009*sin(fabric.x*85. + fabric.z*46.) + .036*grain;
           float height = fabric.y + edge;
-          float wet = stains.x * (1.-smoothstep(-.012,.035,height-.19*fabric.z));
-          float soil = stains.y * (1.-smoothstep(-.016,.026,height+.15*fabric.z-.21*abs(fabric.x)-.045*fabric.x));
-          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.17,.009)*(1.+grain),wet*.98);
-          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.108,.031,.008)*(1.+grain),soil*.985);
+          float wet = stains.x * (1.-smoothstep(.006,.05,height+.22*abs(fabric.x+.07)-.12*fabric.z));
+          float soil = stains.y * (1.-smoothstep(-.028,.01,height+.29*abs(fabric.x-.105)+.07*fabric.z));
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.7,.32,.004)*(1.+grain),wet);
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.104,.021,.003)*(1.+grain),soil);
         `)
     }
   }
@@ -516,6 +516,8 @@ function regalia(pelvis, material, squire) {
 
   const hem = new Sculpt()
   function map(x,y,d=0) {
+      // Hang the lower tabard below the padded waistband.
+      if (!squire) y=.65*y-.224
     return [x,y,d+.036+ .043 * -y + .014 * cos(x*53)]
   }
   hem.grid(16,10,(u,v) => {

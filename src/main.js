@@ -24,6 +24,13 @@ const icons={
   star:'<path fill="currentColor" d="m12 1 2 8 6-5-5 6 8 2-8 2 5 6-6-5-2 8-2-8-6 5 5-6-8-2 8-2-5-6 6 5z"/>'
 }
 function icon(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>'}
+function briefIcon(equipped){
+  const wet=equipped&&player.wet,soil=equipped&&player.soiled
+  if(!wet&&!soil)return icon('brief')
+  return icon('brief').replace('opacity=".19"','opacity=".94"').replace('</svg>',
+    (wet?'<path stroke="none" fill="#dc9410" d="M5 10Q9 12 10 9L14 11 15 16 12 18H10Q9 14 5 12Z"/>':'')+
+    (soil?'<path stroke="none" fill="#632609" d="M10 14L12 11 15 12 18 10 19 13Q15 14 14 18H11Z"/>':'')+'</svg>')
+}
 function art(i){return '<i class="art" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></i>'}
 const wing=`<svg class="wing" viewBox="0 0 105 92">
 <defs><linearGradient id="filigree" x2=".42" y2="1"><stop stop-color="#fff1ba"/><stop offset=".22" stop-color="#b79053"/><stop offset=".4" stop-color="#432a1a"/><stop offset=".56" stop-color="#f9ca7d"/><stop offset=".84" stop-color="#573921"/><stop offset="1" stop-color="#e4c084"/></linearGradient></defs>
@@ -216,7 +223,7 @@ function inventory(){
       </div>
       <div class="equipment">
         <h3>Incontinence briefs</h3>
-        <div class="list">${briefs.map((b,i)=>`<button data-choice="${i}" style="--tint:${b.color}"><span>${icon('brief')}</span><div><h4>${b.name}</h4><small>${b.type}</small></div>${player.brief===i?'<em>Equipped</em>':''}</button>`).join('')}</div>
+        <div class="list">${briefs.map((b,i)=>`<button data-choice="${i}" style="--tint:${b.color}"><span>${briefIcon(player.brief===i)}</span><div><h4>${b.name}</h4><small>${b.type}</small></div>${player.brief===i?'<em>Equipped</em>':''}</button>`).join('')}</div>
         <p class="description"></p>
         <div class="act">${action}</div>
         <small class="hint">${post?'Refresh health and elixirs. Aldric halves the time.':'At 55 fear the brief becomes wet. At 90 it becomes soiled. Change at a turquoise cross.'}</small>
@@ -395,6 +402,7 @@ function hud(dt){
   const id=[player.brief,player.wet,player.soiled].join()
   if(careKey!==id){
     careKey=id
+    $('.condition-icon').innerHTML=briefIcon(true)
     replace($('#condition h3'),briefs[player.brief].name)
     $('#condition .labels').innerHTML=status()
     dom.care.style.setProperty('--tint',briefs[player.brief].color)
