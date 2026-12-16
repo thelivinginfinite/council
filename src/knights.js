@@ -489,6 +489,27 @@ function regalia(pelvis, material, squire) {
   panels.band(ivory,.056,.298,.215,.039)
   panels.band(ivory,-.085,.327,.214,.026)
   const cloth = panels.mount(pelvis,finish())
+  // Keep both marks in garment space so they follow the cloth through every pose.
+  const stains = new THREE.Vector2()
+  if (!squire) {
+    const finishCloth = cloth.material.onBeforeCompile
+    cloth.material.onBeforeCompile = shader => {
+      finishCloth(shader)
+      shader.uniforms.stains = {value:stains}
+      shader.vertexShader = 'varying vec3 fabric;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n fabric = position;')
+      shader.fragmentShader = 'varying vec3 fabric; uniform vec2 stains;\n' + shader.fragmentShader.replace(
+        '#include <alphatest_fragment>', `
+          #include <alphatest_fragment>
+          float edge = .009*sin(fabric.x*85. + fabric.z*46.) + .036*grain;
+          float height = fabric.y + edge;
+          float wet = stains.x * (1.-smoothstep(-.012,.035,height-.19*fabric.z));
+          float soil = stains.y * (1.-smoothstep(-.016,.026,height+.15*fabric.z-.21*abs(fabric.x)-.045*fabric.x));
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.17,.009)*(1.+grain),wet*.98);
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.108,.031,.008)*(1.+grain),soil*.985);
+        `)
+    }
+  }
   const dyes = [0xfff9ec,0x429dff,0xb980ff]
   let previous = -1
   if (squire) cloth.material.color.setHex(0x265677)
@@ -507,7 +528,8 @@ function regalia(pelvis, material, squire) {
   hem.mount(tail,material)
   return {
     tail,
-    equip(type) {
+    equip(type,wet,soiled) {
+      stains.set(wet?1:0,soiled?1:0)
       if (!squire && previous !== type) {
         cloth.material.color.setHex(dyes[type] ?? dyes[0])
         previous = type
@@ -538,7 +560,7 @@ function lamp(parent, side, rear=false) {
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({
     color:side<0?0x00caff:0xff781d, map:lampGlow, depthWrite:false, blending:THREE.AdditiveBlending,
   }))
-  halo.scale.setScalar(rear?.58:.56)
+  halo.scale.setScalar(rear?.58:.23)
   halo.position.z=rear?-.073:.092
   mesh.add(halo)
   return mesh
@@ -840,7 +862,7 @@ export function makeKnight(isSquire = false) {
     }
     belt.tail.rotation.x=-.063-.467*run-.59*kneel-.21*stroke-.11*shake-abs(step)*.174
     belt.tail.rotation.z=.046*sin(t*3)+step*.14
-    belt.equip(brief)
+    belt.equip(brief,wet,soiled)
     if (lamps.length) {
       lamps[0].visible=!!wet
       lamps[1].visible=!!soiled
